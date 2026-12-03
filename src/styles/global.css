@@ -258,6 +258,12 @@ main {
 }
 
 /* GitHub mark on the three small-judges repo links only. */
+.prose a[href="https://github.com/dimension-drifter/small-judges-invented-details/blob/main/results/q1_examples.csv"],
+.prose a[href="https://github.com/dimension-drifter/small-judges-invented-details/tree/main/addendum"],
+.prose a[href="https://github.com/dimension-drifter/small-judges-invented-details/blob/main/docs/LABELING_GUIDE.md"] {
+  white-space: nowrap;
+}
+
 .prose a[href="https://github.com/dimension-drifter/small-judges-invented-details/blob/main/results/q1_examples.csv"]::after,
 .prose a[href="https://github.com/dimension-drifter/small-judges-invented-details/tree/main/addendum"]::after,
 .prose a[href="https://github.com/dimension-drifter/small-judges-invented-details/blob/main/docs/LABELING_GUIDE.md"]::after {
@@ -268,6 +274,7 @@ main {
   margin-inline-start: 0.22em;
   vertical-align: -0.12em;
   background-color: currentColor;
+  white-space: nowrap;
   -webkit-mask: url("/images/github-mark.svg") center / contain no-repeat;
   mask: url("/images/github-mark.svg") center / contain no-repeat;
 }
@@ -358,6 +365,10 @@ pre {
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--paper-2);
+}
+
+[data-theme='dark'] .prose img {
+  filter: brightness(0.92);
 }
 
 .prose figure img {

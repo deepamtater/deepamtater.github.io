@@ -62,7 +62,7 @@ If you read [the repo](https://github.com/dimension-drifter/small-judges-invente
 
 First, the sample of real errors is tiny. Only 13 unique notes had any mistake at all, so you can't treat a recall percentage off 15 spans like a rock-solid law of nature. Second, I was the only human labeler, and even my own labels fought [my own labeling guide](https://github.com/dimension-drifter/small-judges-invented-details/blob/main/docs/LABELING_GUIDE.md) in a few spots (I marked praise as exaggerated after writing a rule that praise isn't a specific, and two of my unsupported spans were literally just a dash). Third, I had 18 worked examples sitting in front of me while labeling, whereas the judges only got the definitions once in a zero-shot prompt. That isn't a fair fight.
 
-What I don't hand back is the direction. A second human labeler would have to disagree with me on almost every single note to turn 0 out of 15 empty lists into something I'd trust in production. That scoring bug only affected the planted and instructed tests. It had nothing to do with the judges returning blank lists on real drafts. And you don't need a second labeler to read the Chloe note before and after the rewrite.
+What I don't hand back is the direction. A second human labeler would have to disagree with me on almost every single note to turn 0 to 1 out of 15 empty lists into something I'd trust in production. That scoring bug only affected the planted and instructed tests. It had nothing to do with the judges returning blank lists on real drafts. And you don't need a second labeler to read the Chloe note before and after the rewrite.
 
 ## My bar now
 
