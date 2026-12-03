@@ -78,11 +78,21 @@ const hasCurrent = nav.some(({ href }) => isCurrent(href));
 </header>
 
 <script is:inline>
+  let themeFadeTimer = 0;
   document.querySelector('.theme-toggle')?.addEventListener('click', () => {
     const root = document.documentElement;
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.clearTimeout(themeFadeTimer);
+    if (!reduce) {
+      root.classList.add('theme-fade');
+      void root.offsetWidth;
+    }
     root.dataset.theme = next;
     localStorage.setItem('theme', next);
+    if (!reduce) {
+      themeFadeTimer = window.setTimeout(() => root.classList.remove('theme-fade'), 400);
+    }
   });
 </script>
 

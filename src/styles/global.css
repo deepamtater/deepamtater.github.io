@@ -47,6 +47,26 @@
   --accent-soft: color-mix(in oklab, var(--accent) 18%, transparent);
 }
 
+/* Theme toggle: one crossfade of the palette. Not on first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-fade,
+  html.theme-fade *:not(img),
+  html.theme-fade *::before,
+  html.theme-fade *::after {
+    transition-property: background-color, color, border-color, outline-color, text-decoration-color, fill, stroke, caret-color;
+    transition-duration: 350ms;
+    transition-timing-function: var(--ease);
+  }
+
+  html.theme-fade .essay-view {
+    transition: background-color 350ms var(--ease), opacity 140ms ease;
+  }
+
+  html.theme-fade img {
+    transition: none;
+  }
+}
+
 /* ─── Base ────────────────────────────────────────────────────────────── */
 *,
 *::before,
