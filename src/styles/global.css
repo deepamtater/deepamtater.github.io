@@ -371,6 +371,56 @@ pre {
   filter: brightness(0.92);
 }
 
+.prose--essay img {
+  cursor: zoom-in;
+}
+
+.essay-view {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 1.25rem;
+  background: color-mix(in oklab, var(--paper) 78%, transparent);
+  cursor: zoom-out;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.essay-view[hidden] {
+  display: none;
+}
+
+.essay-view.is-open {
+  opacity: 1;
+}
+
+.essay-view img {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  margin: 0;
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+  cursor: zoom-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .essay-view {
+    transition: none;
+  }
+}
+
 .prose figure img {
   margin-block: 0;
 }

@@ -12,3 +12,90 @@ const { post } = Astro.props;
 ---
 
 <Post post={post} />
+
+<script>
+  const images = document.querySelectorAll('.prose--essay img');
+  if (images.length) {
+    const view = document.createElement('div');
+    view.className = 'essay-view';
+    view.hidden = true;
+    view.setAttribute('role', 'dialog');
+    view.setAttribute('aria-modal', 'true');
+
+    const big = document.createElement('img');
+    big.alt = '';
+    view.append(big);
+    document.body.append(view);
+
+    let scrollY = 0;
+    let open = false;
+    let locked = false;
+
+    const lockScroll = () => {
+      scrollY = window.scrollY;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
+      locked = true;
+    };
+
+    const unlockScroll = () => {
+      if (!locked) return;
+      locked = false;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.width = '';
+      window.scrollTo(0, scrollY);
+    };
+
+    const finishClose = () => {
+      if (open || view.hidden) return;
+      view.hidden = true;
+      big.removeAttribute('src');
+      unlockScroll();
+    };
+
+    const close = () => {
+      if (!open) return;
+      open = false;
+      view.classList.remove('is-open');
+      view.addEventListener(
+        'transitionend',
+        (event) => {
+          if (event.propertyName === 'opacity') finishClose();
+        },
+        { once: true },
+      );
+      window.setTimeout(finishClose, 200);
+    };
+
+    const openImage = (img: HTMLImageElement) => {
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt;
+      view.setAttribute('aria-label', img.alt || 'Chart');
+      view.hidden = false;
+      lockScroll();
+      open = true;
+      requestAnimationFrame(() => view.classList.add('is-open'));
+    };
+
+    for (const img of images) {
+      img.addEventListener('click', () => openImage(img as HTMLImageElement));
+    }
+
+    view.addEventListener('click', close);
+    view.addEventListener('wheel', (event) => event.preventDefault(), { passive: false });
+    view.addEventListener('touchmove', (event) => event.preventDefault(), { passive: false });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && open) {
+        event.preventDefault();
+        close();
+      }
+    });
+  }
+</script>
