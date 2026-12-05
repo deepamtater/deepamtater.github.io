@@ -200,25 +200,13 @@ const { post } = Astro.props;
         rail.append(tick);
         return { tick, heading };
       });
+      const markEl = document.createElement('span');
+      markEl.className = 'essay-rail-mark';
+      markEl.setAttribute('aria-hidden', 'true');
+      rail.append(markEl);
       document.body.append(rail);
 
       let active = -1;
-
-      // Chat-style column: equal steps from the first heading to the last,
-      // packed on the viewport's left edge. Same 12px pitch as the reference
-      // until the column would leave the window, then it compresses to fit.
-      const place = () => {
-        const count = ticks.length;
-        const start = 14;
-        const room = Math.max(0, window.innerHeight - start - 14);
-        const pitch = count <= 1 ? 0 : Math.min(12, room / (count - 1));
-        ticks.forEach(({ tick }, index) => {
-          const top = start + index * pitch;
-          tick.style.top = `${top}px`;
-          tick.classList.toggle('is-near-top', top < 36);
-          tick.classList.toggle('is-near-bottom', top > window.innerHeight - 48);
-        });
-      };
 
       const mark = () => {
         if (!wide.matches) return;
@@ -227,20 +215,17 @@ const { post } = Astro.props;
         ticks.forEach(({ heading }, index) => {
           if (heading.getBoundingClientRect().top <= line) next = index;
         });
+        const y = ticks[next].tick.offsetTop;
+        rail.style.setProperty('--y', `${y}px`);
         if (next === active) return;
         if (active >= 0) ticks[active].tick.classList.remove('is-active');
         active = next;
         ticks[active].tick.classList.add('is-active');
       };
 
-      const sync = () => {
-        if (!wide.matches) return;
-        place();
-        mark();
-      };
-
-      sync();
-      addEventListener('resize', sync);
+      mark();
+      requestAnimationFrame(() => rail.classList.add('is-ready'));
+      addEventListener('resize', () => mark());
 
       let queued = false;
       addEventListener(
@@ -281,46 +266,70 @@ const { post } = Astro.props;
   .essay-rail {
     position: fixed;
     z-index: 6;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 0;
+    left: 28px;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    transform: translateY(-50%);
     pointer-events: none;
   }
 
-  .essay-rail-tick {
+  .essay-rail-mark {
     position: absolute;
+    z-index: 3;
     left: 0;
+    top: 0;
+    width: 7px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    pointer-events: none;
+    transform: translateY(var(--y, 0px));
+  }
+
+  .essay-rail.is-ready .essay-rail-mark {
+    transition: transform 400ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  }
+
+  .essay-rail-tick {
+    position: relative;
     z-index: 1;
-    width: 20px;
-    height: 12px;
+    width: 22px;
+    height: 2px;
     margin: 0;
     padding: 0;
     border: 0;
     background: transparent;
-    transform: translateY(-50%);
     pointer-events: auto;
     cursor: pointer;
     font: inherit;
     color: var(--ink);
   }
 
-  .essay-rail-tick:hover,
-  .essay-rail-tick:focus-visible {
-    z-index: 2;
-  }
-
   .essay-rail-tick::before {
     content: '';
     position: absolute;
-    left: 2px;
-    top: 50%;
+    left: 0;
+    top: 0;
     width: 7px;
     height: 2px;
     border-radius: 1px;
     background: color-mix(in oklab, var(--muted) 55%, transparent);
-    transform: translateY(-50%);
-    transition: background-color 140ms var(--ease);
+  }
+
+  .essay-rail-tick::after {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+
+  .essay-rail-tick:hover,
+  .essay-rail-tick:focus-visible {
+    z-index: 2;
   }
 
   .essay-rail-tick:hover::before,
@@ -331,16 +340,16 @@ const { post } = Astro.props;
   .essay-rail-tick.is-active::before,
   .essay-rail-tick.is-active:hover::before,
   .essay-rail-tick.is-active:focus-visible::before {
-    background: var(--accent);
+    background: transparent;
   }
 
   .essay-rail-label {
     position: absolute;
-    left: 14px;
+    left: 16px;
     top: 50%;
     z-index: 1;
     width: max-content;
-    max-width: min(16rem, calc(100vw - 3.5rem));
+    max-width: min(16rem, calc(100vw - 4.5rem));
     padding: 0.38rem 0.55rem;
     border: 1px solid var(--rule);
     border-radius: 4px;
@@ -361,17 +370,6 @@ const { post } = Astro.props;
     transition: opacity 140ms var(--ease);
   }
 
-  .essay-rail-tick.is-near-top .essay-rail-label {
-    top: 0;
-    transform: none;
-  }
-
-  .essay-rail-tick.is-near-bottom .essay-rail-label {
-    top: auto;
-    bottom: 0;
-    transform: none;
-  }
-
   .essay-rail-tick:hover .essay-rail-label,
   .essay-rail-tick:focus-visible .essay-rail-label {
     opacity: 1;
@@ -384,7 +382,7 @@ const { post } = Astro.props;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .essay-rail-tick::before,
+    .essay-rail.is-ready .essay-rail-mark,
     .essay-rail-label {
       transition: none;
     }
