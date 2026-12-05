@@ -14,6 +14,28 @@ const { post } = Astro.props;
 <Post post={post} />
 
 <script>
+  const h1 = document.querySelector('article h1');
+  const slot = document.querySelector('.header-essay-title');
+  const header = document.querySelector('.site-header');
+  if (h1 && slot && header) {
+    slot.textContent = h1.textContent.trim();
+    slot.hidden = false;
+    let observer: IntersectionObserver | undefined;
+    const watch = () => {
+      observer?.disconnect();
+      const top = Math.ceil(header.getBoundingClientRect().height);
+      observer = new IntersectionObserver(
+        ([entry]) => slot.classList.toggle('is-on', !entry.isIntersecting),
+        { threshold: 0, rootMargin: `-${top}px 0px 0px 0px` },
+      );
+      observer.observe(h1);
+    };
+    watch();
+    addEventListener('resize', watch);
+  }
+</script>
+
+<script>
   const images = document.querySelectorAll('.prose--essay img');
   if (images.length) {
     const view = document.createElement('div');

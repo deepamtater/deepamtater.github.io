@@ -19,6 +19,8 @@
     const wordmark = header.querySelector('.wordmark');
     const rest = header.querySelector('[data-dot-rest]') || targets[0];
     const article = document.querySelector('[data-article]');
+    const isEssay = !!document.querySelector('.prose--essay');
+    if (isEssay) track.hidden = true;
     const BASE = 8;
     const descents = new Map();
     let hovered = null;
@@ -107,6 +109,7 @@
     };
 
     const canScrollDock = () => {
+      if (isEssay) return false;
       const scrollable = document.documentElement.scrollHeight - innerHeight > 140;
       return (!!article || scrollable) && header.getBoundingClientRect().bottom < 0;
     };
@@ -123,6 +126,7 @@
         return;
       }
       if (docked) draw(progress());
+      else if (isEssay) settle();
     };
 
     const settle = () => {
