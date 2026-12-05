@@ -169,6 +169,89 @@ const { post } = Astro.props;
   }
 </script>
 
+<script>
+  const column = document.querySelector('.prose--essay');
+  const title = document.querySelector('article h1');
+  if (column && title) {
+    const rail = document.createElement('div');
+    rail.className = 'essay-rail';
+    rail.setAttribute('aria-hidden', 'true');
+    document.body.append(rail);
+
+    const wide = matchMedia('(min-width: 720px)');
+    let ticks: HTMLButtonElement[] = [];
+    let active = -1;
+
+    const range = () => {
+      const top = title.getBoundingClientRect().top + scrollY;
+      const bottom = column.getBoundingClientRect().bottom + scrollY;
+      return { top, bottom, span: Math.max(1, bottom - top) };
+    };
+
+    const build = () => {
+      rail.replaceChildren();
+      ticks = [];
+      active = -1;
+      if (!wide.matches) return;
+      const { top, span } = range();
+      const count = Math.max(12, Math.round(span / 16));
+      const x = column.getBoundingClientRect().right + scrollX + 14;
+      for (let i = 0; i < count; i++) {
+        const tick = document.createElement('button');
+        tick.type = 'button';
+        tick.className = 'essay-rail-tick';
+        tick.tabIndex = -1;
+        const docY = top + (span * i) / (count - 1);
+        tick.style.left = `${x}px`;
+        tick.style.top = `${docY}px`;
+        tick.addEventListener('click', () => {
+          const line = innerHeight / 3;
+          window.scrollTo({ top: Math.max(0, docY - line), behavior: 'auto' });
+        });
+        rail.append(tick);
+        ticks.push(tick);
+      }
+      mark();
+    };
+
+    const mark = () => {
+      if (!ticks.length) return;
+      const { top, span } = range();
+      const here = scrollY + innerHeight / 3;
+      let next = 0;
+      let best = Infinity;
+      ticks.forEach((tick, i) => {
+        const docY = top + (span * i) / (ticks.length - 1);
+        const dist = Math.abs(docY - here);
+        if (dist < best) {
+          best = dist;
+          next = i;
+        }
+      });
+      if (next === active) return;
+      if (active >= 0) ticks[active].classList.remove('is-active');
+      active = next;
+      ticks[active].classList.add('is-active');
+    };
+
+    build();
+    let queued = false;
+    addEventListener(
+      'scroll',
+      () => {
+        if (!wide.matches || queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          mark();
+        });
+      },
+      { passive: true },
+    );
+    addEventListener('resize', () => build());
+  }
+</script>
+
 <style is:global>
   .margin-dot {
     position: fixed;
@@ -185,6 +268,50 @@ const { post } = Astro.props;
   @media (max-width: 719px) {
     .margin-dot {
       display: none;
+    }
+  }
+
+  .essay-rail-tick {
+    position: absolute;
+    z-index: 3;
+    width: 16px;
+    height: 14px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transform: translateY(-50%);
+    cursor: pointer;
+  }
+
+  .essay-rail-tick::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 8px;
+    height: 1px;
+    background: var(--muted);
+    transform: translateY(-50%);
+    transition:
+      width 360ms cubic-bezier(0.22, 1.25, 0.36, 1),
+      background-color 360ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+
+  .essay-rail-tick.is-active::before {
+    width: 14px;
+    background: var(--accent);
+  }
+
+  @media (max-width: 719px) {
+    .essay-rail {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .essay-rail-tick::before {
+      transition: none;
     }
   }
 </style>
