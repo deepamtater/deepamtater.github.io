@@ -20,6 +20,7 @@
     const rest = header.querySelector('[data-dot-rest]') || targets[0];
     const article = document.querySelector('[data-article]');
     const isEssay = !!document.querySelector('.prose--essay');
+    const phone = matchMedia('(max-width: 719px)');
     if (isEssay) track.hidden = true;
     const BASE = 8;
     const descents = new Map();
@@ -109,7 +110,7 @@
     };
 
     const canScrollDock = () => {
-      if (isEssay) return false;
+      if (isEssay && !phone.matches) return false;
       const scrollable = document.documentElement.scrollHeight - innerHeight > 140;
       return (!!article || scrollable) && header.getBoundingClientRect().bottom < 0;
     };
@@ -120,7 +121,7 @@
         docked = shouldDock;
         snap(() => {
           dot.classList.toggle('docked', docked);
-          track.classList.toggle('on', docked);
+          track.classList.toggle('on', docked && !isEssay);
           draw(docked ? progress() : anchor(hovered || rest));
         });
         return;
@@ -137,7 +138,10 @@
     snap(settle);
     document.documentElement.classList.add('has-dot');
     document.fonts?.ready.then(() => snap(settle));
-    addEventListener('resize', () => snap(settle));
+    addEventListener('resize', () => {
+      if (isEssay) update();
+      snap(settle);
+    });
 
     for (const el of targets) {
       const on = () => {
