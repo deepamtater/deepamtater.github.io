@@ -99,3 +99,92 @@ const { post } = Astro.props;
     });
   }
 </script>
+
+<script>
+  const prose = document.querySelector('.prose--essay');
+  if (prose) {
+    const dot = document.createElement('span');
+    dot.className = 'margin-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    document.body.append(dot);
+
+    const narrow = matchMedia('(max-width: 719px)');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const paras = [...prose.querySelectorAll('p')];
+    let current: Element | null = null;
+    let springing = false;
+    let timer = 0;
+
+    const place = (immediate = false) => {
+      if (narrow.matches || !paras.length) {
+        dot.hidden = true;
+        return;
+      }
+      const line = innerHeight / 3;
+      let next: Element | null = null;
+      for (const p of paras) {
+        if (p.getBoundingClientRect().top <= line) next = p;
+      }
+      if (!next) {
+        dot.hidden = true;
+        current = null;
+        return;
+      }
+      const rect = next.getBoundingClientRect();
+      const column = prose.getBoundingClientRect();
+      const x = column.left - 18;
+      const y = rect.top + rect.height / 2 - 2.5;
+      const changed = next !== current;
+      current = next;
+      dot.hidden = false;
+      if (changed && !immediate && !reduce.matches) {
+        springing = true;
+        dot.style.transition = 'transform 420ms cubic-bezier(0.22, 1.28, 0.36, 1)';
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          springing = false;
+          dot.style.transition = 'none';
+        }, 450);
+      } else if (!springing) {
+        dot.style.transition = 'none';
+      }
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    };
+
+    place(true);
+    let queued = false;
+    addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          place();
+        });
+      },
+      { passive: true },
+    );
+    addEventListener('resize', () => place());
+  }
+</script>
+
+<style is:global>
+  .margin-dot {
+    position: fixed;
+    z-index: 3;
+    left: 0;
+    top: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    pointer-events: none;
+  }
+
+  @media (max-width: 719px) {
+    .margin-dot {
+      display: none;
+    }
+  }
+</style>
