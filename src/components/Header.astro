@@ -26,7 +26,6 @@ const hasCurrent = nav.some(({ href }) => isCurrent(href));
   >
     <span class="label">{SITE.name}</span><span class="stop" aria-hidden="true">.</span>
   </a>
-  <p class="header-essay-title" hidden aria-hidden="true"></p>
   <nav aria-label="Primary">
     <ul>
       {
@@ -105,46 +104,6 @@ const hasCurrent = nav.some(({ href }) => isCurrent(href));
     gap: var(--space-s);
     padding-block: clamp(1.25rem, 1rem + 1.5vw, 2.25rem) 0;
     view-transition-name: site-header;
-  }
-
-  .site-header:has(.header-essay-title:not([hidden])) {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: var(--paper);
-    padding-block-end: 0.85rem;
-  }
-
-  .header-essay-title {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-serif);
-    font-size: var(--step-0);
-    font-weight: 400;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    color: var(--ink);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 280ms var(--ease);
-  }
-
-  .header-essay-title[hidden] {
-    display: none;
-  }
-
-  .header-essay-title.is-on {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .header-essay-title {
-      transition: none;
-    }
   }
 
   .wordmark {
