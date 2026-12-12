@@ -1,0 +1,27 @@
+---
+import { url } from '../lib/url';
+import { SITE } from '../site.config';
+
+interface Props {
+  /** Site-relative path to send the reader to. */
+  to: string;
+}
+
+const target = url(Astro.props.to);
+const siteOrigin = (Astro.site ?? new URL('https://deepamtater.github.io')).origin;
+const canonical = new URL(target, siteOrigin).href;
+---
+
+<!doctype html>
+<html lang={SITE.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <title>Redirecting to {canonical}</title>
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
+  </head>
+  <body>
+    <a href={target}>{canonical}</a>
+  </body>
+</html>

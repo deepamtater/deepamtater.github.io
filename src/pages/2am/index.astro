@@ -46,6 +46,7 @@ const thoughtPostingNodes = thoughts.map((t) => {
   pageType="CollectionPage"
   collectionItems={collectionItems}
   extraSchemaNodes={thoughtPostingNodes}
+  noindex={thoughts.length === 0}
 >
   <div class="wrap" data-article>
     <header class="page-head">

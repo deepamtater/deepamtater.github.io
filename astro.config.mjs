@@ -1,8 +1,8 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 import mdx from '@astrojs/mdx';
-import sitemap from '@astrojs/sitemap';
-import { essays, withEssayLastmod } from './src/integrations/essays.mjs';
+import { essays } from './src/integrations/essays.mjs';
+import { sitemapFromPages } from './src/integrations/sitemap.mjs';
 
 // ─── Deployment target ──────────────────────────────────────────────────
 // The ONLY place the public URL is configured. Canonical links, RSS, the
@@ -24,7 +24,7 @@ export default defineConfig({
   site: SITE_URL.replace(/\/$/, '').toLowerCase(),
   base: BASE_PATH,
   trailingSlash: 'ignore',
-  integrations: [essays(), mdx(), sitemap({ serialize: withEssayLastmod })],
+  integrations: [essays(), mdx(), sitemapFromPages()],
   server: { port: 4812, host: true },
   devToolbar: { enabled: false },
   // The whole stylesheet is a few KB; inlining it removes the only render-blocking request.
