@@ -40,6 +40,7 @@ const siteOrigin = (Astro.site ?? new URL('https://deepamtater.github.io')).orig
 const canonicalUrl = new URL(postUrl(post), siteOrigin).href;
 const markdownUrl = isEssay ? new URL(url(`/essays/${post.id}.md`), siteOrigin).href : undefined;
 const ogImage = isEssay ? ogImagePath(post) : undefined;
+const replyHref = `mailto:${SITE.email}?subject=${encodeURIComponent(post.data.title)}`;
 const words = countWords(post.body);
 const minutes = readingMinutes(post.body);
 
@@ -154,6 +155,14 @@ const blogPostingNode = {
     <div class:list={['prose', { 'prose--essay': isEssay }]} data-article>
       <Content />
     </div>
+
+    {
+      isEssay && (
+        <p class="reply">
+          <a href={replyHref}>Reply by email</a>
+        </p>
+      )
+    }
 
     <footer class="post-foot">
       {post.data.tags.length > 0 && <TagList tags={post.data.tags} />}
@@ -304,6 +313,20 @@ const blogPostingNode = {
   .revisions time {
     flex: none;
     font-variant-numeric: tabular-nums;
+  }
+
+  .reply {
+    max-width: var(--measure);
+    margin-block-start: var(--space-l);
+  }
+
+  .reply a {
+    color: var(--accent);
+    text-decoration-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+
+  .reply a:hover {
+    text-decoration-color: currentColor;
   }
 
   .post-foot {
