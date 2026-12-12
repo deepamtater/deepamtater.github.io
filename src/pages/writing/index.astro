@@ -26,6 +26,7 @@ const collectionItems = posts.map((p) => ({
   description={description}
   pageType="CollectionPage"
   collectionItems={collectionItems}
+  noindex={posts.length === 0}
 >
   <div class="wrap">
     <header class="page-head">

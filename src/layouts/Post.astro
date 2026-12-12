@@ -15,6 +15,7 @@ import {
   relatedPosts,
   type Post,
 } from '../lib/posts';
+import { ogImagePath } from '../lib/og';
 import { SITE } from '../site.config';
 
 interface Props {
@@ -38,6 +39,7 @@ const related = relatedPosts(
 const siteOrigin = (Astro.site ?? new URL('https://deepamtater.github.io')).origin;
 const canonicalUrl = new URL(postUrl(post), siteOrigin).href;
 const markdownUrl = isEssay ? new URL(url(`/essays/${post.id}.md`), siteOrigin).href : undefined;
+const ogImage = isEssay ? ogImagePath(post) : undefined;
 const words = countWords(post.body);
 const minutes = readingMinutes(post.body);
 
@@ -54,6 +56,7 @@ const blogPostingNode = {
   description: post.data.summary,
   datePublished: post.data.date.toISOString(),
   ...(modified ? { dateModified: modified.toISOString() } : {}),
+  ...(ogImage ? { image: new URL(url(ogImage), siteOrigin).href } : {}),
   wordCount: words,
   timeRequired: `PT${minutes}M`,
   keywords: post.data.tags,
@@ -85,6 +88,8 @@ const blogPostingNode = {
   publishedTime={post.data.date}
   modifiedTime={modified}
   markdownUrl={markdownUrl}
+  ogImage={ogImage}
+  ogImageAlt={ogImage ? post.data.title : undefined}
   tags={post.data.tags}
   progress
   extraSchemaNodes={[blogPostingNode]}

@@ -1,11 +1,8 @@
 // @ts-check
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 /** @typedef {{ type: string, tagName?: string, value?: string, properties?: Record<string, unknown>, children?: HastNode[] }} HastNode */
-
-let outDir = /** @type {URL | undefined} */ (undefined);
-let basePath = '/';
 
 /**
  * Build-time markup for essays: split each body paragraph into its first
@@ -24,32 +21,8 @@ export function essays() {
         const essaysDir = new URL('./src/content/essays/', config.root).href.toLowerCase();
         options.hastPlugins.push(essayPlugin(essaysDir));
       },
-      'astro:config:done': ({ config }) => {
-        outDir = config.outDir;
-        basePath = config.base;
-      },
     },
   };
-}
-
-/**
- * Sitemap `serialize` hook: an essay's lastmod is the modified time its own
- * page declares, so the sitemap and the page cannot disagree.
- * @param {import('@astrojs/sitemap').SitemapItem} item
- */
-export function withEssayLastmod(item) {
-  if (!outDir) return item;
-  const base = basePath.replace(/\/?$/, '/');
-  const path = new URL(item.url).pathname;
-  if (!path.startsWith(base)) return item;
-  const route = path.slice(base.length);
-  if (!/^essays\/[^/]+\/$/.test(route)) return item;
-  const file = new URL(`${route}index.html`, outDir);
-  if (!existsSync(file)) return item;
-  const match = readFileSync(file, 'utf8').match(
-    /<meta property="article:modified_time" content="([^"]+)"/,
-  );
-  return match ? { ...item, lastmod: match[1] } : item;
 }
 
 /**

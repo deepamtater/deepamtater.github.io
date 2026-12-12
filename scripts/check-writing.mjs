@@ -137,8 +137,10 @@ const DYNAMIC = {
   'essays/[...slug].astro': () => idsOf('essays').map((id) => `/essays/${id}/`),
   'essays/[slug].md.ts': () => idsOf('essays').map((id) => `/essays/${id}.md`),
   'notes/[...slug].astro': () => idsOf('notes').map((id) => `/notes/${id}/`),
-  'tags/[tag].astro': () => topics.map((t) => `/tags/${t}/`),
   'topics/[tag].astro': () => topics.map((t) => `/topics/${t}/`),
+  'tags/[tag].astro': () => topics.map((t) => `/tags/${t}/`),
+  // Preview images are named by a content hash and only referenced from meta tags.
+  'og/[image].png.ts': () => [],
 };
 
 // Written by @astrojs/sitemap, not by a file in src/pages.
