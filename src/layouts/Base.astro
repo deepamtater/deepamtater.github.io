@@ -30,6 +30,8 @@ interface Props {
   ogImageAlt?: string;
   /** Keep the page out of search results and the sitemap, e.g. while it lists nothing. */
   noindex?: boolean;
+  /** Theme for readers who have not picked one with the toggle; otherwise the OS setting. */
+  defaultTheme?: 'dark';
   tags?: readonly string[];
   progress?: boolean;
   collectionItems?: CollectionListItem[];
@@ -48,6 +50,7 @@ const {
   ogImage: ogImagePath = SITE.ogImage,
   ogImageAlt,
   noindex = false,
+  defaultTheme,
   tags = [],
   collectionItems,
   extraSchemaNodes = [],
@@ -187,7 +190,7 @@ const jsonLdGraph = {
 ---
 
 <!doctype html>
-<html lang={SITE.locale}>
+<html lang={SITE.locale} data-default-theme={defaultTheme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -248,9 +251,16 @@ const jsonLdGraph = {
 
     <script is:inline>
       (() => {
+        const root = document.documentElement;
         const stored = localStorage.getItem('theme');
-        const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        const dark = stored
+          ? stored === 'dark'
+          : root.dataset.defaultTheme === 'dark' ||
+            matchMedia('(prefers-color-scheme: dark)').matches;
+        root.dataset.theme = dark ? 'dark' : 'light';
+        for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+          meta.content = dark ? '#20221F' : '#F8F7F4';
+        }
       })();
     </script>
   </head>

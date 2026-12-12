@@ -3,6 +3,10 @@ export interface InlineThought {
   date: string;
   time: string;
   html: string;
+  /** Id of the earlier thought this one picks up. */
+  continues?: string;
+  /** Slug of the essay this thought grew into. */
+  became?: string;
 }
 
 /**

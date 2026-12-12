@@ -1,6 +1,7 @@
 ---
 import { url } from '../../lib/url';
 import Base from '../../layouts/Base.astro';
+import NightSky from '../../components/NightSky.astro';
 import { getPublishedThoughts, render } from '../../lib/thoughts';
 import { SITE } from '../../site.config';
 
@@ -35,6 +36,7 @@ const thoughtPostingNodes = thoughts.map((t) => {
     author: { '@id': `${siteOrigin}/#person` },
     publisher: { '@id': `${siteOrigin}/#person` },
     isPartOf: { '@id': `${pageCanonical}#webpage` },
+    ...(t.continues ? { isBasedOn: `${pageCanonical}#${t.continues.id}` } : {}),
   };
 });
 ---
@@ -47,6 +49,7 @@ const thoughtPostingNodes = thoughts.map((t) => {
   collectionItems={collectionItems}
   extraSchemaNodes={thoughtPostingNodes}
   noindex={thoughts.length < 2}
+  defaultTheme="dark"
 >
   <div class="wrap" data-article>
     <header class="page-head">
@@ -54,31 +57,77 @@ const thoughtPostingNodes = thoughts.map((t) => {
       <p>{description}</p>
     </header>
 
+    {thoughts.length > 0 && <NightSky thoughts={thoughts} />}
+
     {
       rendered.length > 0 ? (
         <ol class="ledger" role="list" data-ledger>
-          {rendered.map(({ id, date, time, shortDate, monthYear, showMonth, Content, inline }) => (
-            <li id={id} class="ledger-row" tabindex="-1" data-thought>
-              <div class="ledger-margin">
-                {showMonth && <span class="ledger-month">{monthYear}</span>}
-                <a
-                  href={`#${id}`}
-                  class="ledger-stamp"
-                  data-permalink={id}
-                  aria-label={`Permalink to ${shortDate} at ${time}`}
-                >
-                  <time datetime={date.toISOString()} class="stamp-time">
-                    {time}
-                  </time>
-                  <span class="stamp-date">{shortDate}</span>
-                </a>
-              </div>
-              <div class="ledger-body prose">
-                <span class="ledger-tick" aria-hidden="true" />
-                {Content ? <Content /> : inline && <Fragment set:html={inline.html} />}
-              </div>
-            </li>
-          ))}
+          {rendered.map(
+            ({
+              id,
+              date,
+              time,
+              shortDate,
+              monthYear,
+              showMonth,
+              Content,
+              inline,
+              continues,
+              continuedBy,
+              became,
+            }) => (
+              <li id={id} class="ledger-row" tabindex="-1" data-thought>
+                <div class="ledger-margin">
+                  {showMonth && <span class="ledger-month">{monthYear}</span>}
+                  <a
+                    href={`#${id}`}
+                    class="ledger-stamp"
+                    data-permalink={id}
+                    aria-label={`Permalink to ${shortDate} at ${time}`}
+                  >
+                    <time datetime={date.toISOString()} class="stamp-time">
+                      {time}
+                    </time>
+                    <span class="stamp-date">{shortDate}</span>
+                  </a>
+                </div>
+                <div class="ledger-body">
+                  <span class="ledger-tick" aria-hidden="true" />
+                  <div class="prose" data-thought-text>
+                    {Content ? <Content /> : inline && <Fragment set:html={inline.html} />}
+                  </div>
+                  {(continues || continuedBy.length > 0 || became) && (
+                    <p class="ledger-links">
+                      {continues && (
+                        <span>
+                          continues:{' '}
+                          <a href={`#${continues.id}`} data-jump={continues.id}>
+                            {continues.shortDate} · {continues.time}
+                          </a>
+                        </span>
+                      )}
+                      {continuedBy.map((later) => (
+                        <span>
+                          continued:{' '}
+                          <a href={`#${later.id}`} data-jump={later.id}>
+                            {later.shortDate} · {later.time}
+                          </a>
+                        </span>
+                      ))}
+                      {became && (
+                        <span>
+                          became:{' '}
+                          <a href={became.url} data-became>
+                            {became.title}
+                          </a>
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ),
+          )}
         </ol>
       ) : (
         <p class="empty">No entries yet.</p>
@@ -87,82 +136,112 @@ const thoughtPostingNodes = thoughts.map((t) => {
   </div>
 </Base>
 
-<script is:inline>
-  (() => {
-    const rows = [...document.querySelectorAll('[data-thought]')];
-    if (!rows.length) return;
+<script>
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-thought]')];
+  if (rows.length) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let active = -1;
 
-    let activeIdx = -1;
-
-    const selectRow = (idx, scroll = true) => {
+    const select = (idx: number, block: ScrollLogicalPosition | null = 'nearest') => {
       if (idx < 0 || idx >= rows.length) return;
-      rows.forEach((r, i) => r.classList.toggle('is-focused', i === idx));
-      activeIdx = idx;
-      const target = rows[idx];
-      target.focus({ preventScroll: true });
-      if (scroll) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
+      rows.forEach((row, i) => row.classList.toggle('is-focused', i === idx));
+      active = idx;
+      const row = rows[idx];
+      row.focus({ preventScroll: true });
+      if (block) row.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block });
+      document.dispatchEvent(new CustomEvent('thought:current', { detail: row.id }));
     };
 
-    // Highlight hash entry on load
+    const go = (id: string) => {
+      const idx = rows.findIndex((row) => row.id === id);
+      if (idx === -1) return;
+      history.replaceState(null, '', `#${id}`);
+      select(idx, 'center');
+    };
+
     if (location.hash) {
-      const id = location.hash.slice(1);
-      const found = rows.findIndex((r) => r.id === id);
-      if (found !== -1) selectRow(found, false);
+      const idx = rows.findIndex((row) => row.id === decodeURIComponent(location.hash.slice(1)));
+      if (idx !== -1) select(idx, null);
     }
 
-    // Click-to-copy permalink #id on timestamp
-    for (const link of document.querySelectorAll('[data-permalink]')) {
+    // The timestamp copies the thought's permalink.
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-permalink]')) {
       link.addEventListener('click', async (event) => {
         event.preventDefault();
-        const id = link.getAttribute('data-permalink');
-        if (!id) return;
-        const idx = rows.findIndex((r) => r.id === id);
-        if (idx !== -1) selectRow(idx, false);
-        const url = new URL(location.href);
-        url.hash = id;
-        history.replaceState(null, '', url);
-        const timeEl = link.querySelector('.stamp-time');
-        const orig = timeEl?.textContent;
+        const id = link.dataset.permalink!;
+        const idx = rows.findIndex((row) => row.id === id);
+        if (idx !== -1) select(idx, null);
+        const permalink = new URL(location.href);
+        permalink.hash = id;
+        history.replaceState(null, '', permalink);
+        const time = link.querySelector('.stamp-time');
+        const original = time?.textContent;
         try {
-          await navigator.clipboard.writeText(url.toString());
-          if (timeEl && orig) {
-            timeEl.textContent = 'Copied #';
+          await navigator.clipboard.writeText(permalink.toString());
+          if (time && original) {
+            time.textContent = 'Copied #';
             setTimeout(() => {
-              timeEl.textContent = orig;
+              time.textContent = original;
             }, 1200);
           }
         } catch {
-          // URL hash already updated
+          // The address bar already holds the permalink.
         }
       });
     }
 
-    // j / k keyboard navigation across the stream
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-jump]')) {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        go(link.dataset.jump!);
+      });
+    }
+
+    for (const row of rows) {
+      row.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse') {
+          document.dispatchEvent(new CustomEvent('thought:hover', { detail: row.id }));
+        }
+      });
+      row.addEventListener('pointerleave', () => {
+        document.dispatchEvent(new CustomEvent('thought:hover', { detail: null }));
+      });
+    }
+
+    const random = () => {
+      if (rows.length < 2) return go(rows[0].id);
+      let idx = active;
+      while (idx === active) idx = Math.floor(Math.random() * rows.length);
+      go(rows[idx].id);
+    };
+
+    document.addEventListener('thought:select', (event) => go((event as CustomEvent<string>).detail));
+    document.addEventListener('thought:random', random);
+
     document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.repeat || event.isComposing) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (document.querySelector('[data-search-modal]:not([hidden])')) return;
+      const target = event.target;
       if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        document.querySelector('[data-search-modal]:not([hidden])')
+        target instanceof Element &&
+        target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
       ) {
         return;
       }
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
-        return;
-      }
-      if (event.key === 'j') {
+      const key = event.key.toLowerCase();
+      if (key === 'j') {
         event.preventDefault();
-        selectRow(activeIdx < rows.length - 1 ? activeIdx + 1 : 0);
-      } else if (event.key === 'k') {
+        select(active < rows.length - 1 ? active + 1 : 0);
+      } else if (key === 'k') {
         event.preventDefault();
-        selectRow(activeIdx > 0 ? activeIdx - 1 : rows.length - 1);
+        select(active > 0 ? active - 1 : rows.length - 1);
+      } else if (key === 'r') {
+        event.preventDefault();
+        random();
       }
     });
-  })();
+  }
 </script>
 
 <style>
@@ -264,6 +343,25 @@ const thoughtPostingNodes = thoughts.map((t) => {
   .ledger-row.is-focused .ledger-tick {
     width: 12px;
     background: var(--accent);
+  }
+
+  .ledger-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.1rem;
+    margin-block-start: 0.7rem;
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .ledger-links a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .ledger-links a:hover {
+    text-decoration: underline;
   }
 
   .empty {

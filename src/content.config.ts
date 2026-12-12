@@ -26,6 +26,10 @@ const thoughtSchema = z.object({
   date: z.coerce.date(),
   time: z.string().default('02:00 AM'),
   draft: z.boolean().default(false),
+  /** Id of the earlier thought this one picks up. */
+  continues: z.string().optional(),
+  /** Slug of the essay this thought grew into. */
+  became: z.string().optional(),
 });
 
 const essays = defineCollection({

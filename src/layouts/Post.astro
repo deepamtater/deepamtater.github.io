@@ -16,6 +16,7 @@ import {
   type Post,
 } from '../lib/posts';
 import { ogImagePath } from '../lib/og';
+import { thoughtsThatBecame } from '../lib/thoughts';
 import { SITE } from '../site.config';
 
 interface Props {
@@ -49,6 +50,8 @@ const revisions =
     ? [...post.data.revisions].sort((a, b) => b.date.valueOf() - a.date.valueOf())
     : [];
 const modified = revisions[0]?.date;
+const origins = isEssay ? await thoughtsThatBecame(post.id) : [];
+const originUrl = (id: string) => url(`/2am/#${id}`);
 
 const blogPostingNode = {
   '@type': 'BlogPosting',
@@ -58,6 +61,9 @@ const blogPostingNode = {
   datePublished: post.data.date.toISOString(),
   ...(modified ? { dateModified: modified.toISOString() } : {}),
   ...(ogImage ? { image: new URL(url(ogImage), siteOrigin).href } : {}),
+  ...(origins.length
+    ? { isBasedOn: origins.map((t) => new URL(originUrl(t.id), siteOrigin).href) }
+    : {}),
   wordCount: words,
   timeRequired: `PT${minutes}M`,
   keywords: post.data.tags,
@@ -138,6 +144,21 @@ const blogPostingNode = {
           )
         }
       </p>
+      {
+        origins.length > 0 && (
+          <p class="origin">
+            {origins.length === 1 ? 'Started as a 2AM thought, ' : 'Started as 2AM thoughts, '}
+            {origins.map((thought, i) => (
+              <>
+                {i > 0 && <span aria-hidden="true"> · </span>}
+                <a href={originUrl(thought.id)}>
+                  <time datetime={thought.date.toISOString()}>{thought.shortDate}</time>
+                </a>
+              </>
+            ))}
+          </p>
+        )
+      }
       {
         revisions.length > 0 && (
           <ol id="revisions" class="revisions" aria-label="Revisions" hidden>
@@ -299,6 +320,22 @@ const blogPostingNode = {
     font-size: var(--step--1);
     line-height: 1.45;
     color: var(--muted);
+  }
+
+  .origin {
+    margin-block-start: 0.4rem;
+    font-size: var(--step--1);
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  .origin a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .origin a:hover {
+    text-decoration: underline;
   }
 
   .revisions[hidden] {

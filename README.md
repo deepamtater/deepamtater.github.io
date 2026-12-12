@@ -135,6 +135,21 @@ draft: false
 Your Markdown thought here.
 ```
 
+### Threads and essays
+Two optional fields work in both options (in Markdown frontmatter or on the inline object):
+
+```markdown
+continues: 2026-10-19-idea                         # id of the earlier thought this one picks up
+became: small-judges-only-catch-fake-errors       # slug of the essay it grew into
+```
+
+- A thought's id is its `#` permalink: the Markdown filename without `.md`, or `id` for an inline thought.
+- `continues` draws a line between the two stars in the sky and links the two thoughts both ways ("continues:" and "continued:"). Nothing else in the sky is a line.
+- `became` adds "became:" and the essay title under the thought, rings its star, and puts "Started as a 2AM thought" with the date under the essay's meta line.
+- The build fails on an id or slug that does not exist, on a `continues` that points to a later thought, on a thought dated after the essay it became, and on a `time` that is not written like `02:10 AM`.
+
+The page opens in the dark palette unless the reader has picked a theme with the toggle. `R` jumps to a random thought, and `j`/`k` step through them.
+
 ---
 
 ## 7. How to Update `Now` & `Previously` (`src/data/now.ts`)

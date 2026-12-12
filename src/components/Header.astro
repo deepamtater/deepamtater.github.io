@@ -90,6 +90,9 @@ const hasCurrent = nav.some(({ href }) => isCurrent(href));
     }
     root.dataset.theme = next;
     localStorage.setItem('theme', next);
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      meta.content = next === 'dark' ? '#20221F' : '#F8F7F4';
+    }
     if (!reduce) {
       themeFadeTimer = window.setTimeout(() => root.classList.remove('theme-fade'), 400);
     }

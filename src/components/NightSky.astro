@@ -1,0 +1,509 @@
+---
+import type { RenderedThought } from '../lib/thoughts';
+
+interface Props {
+  thoughts: RenderedThought[];
+}
+
+const { thoughts } = Astro.props;
+
+// Horizontal: date, oldest on the left. Vertical: the hour, evening at the top.
+const X_MIN = 3;
+const X_MAX = 97;
+const Y_MIN = 9;
+const Y_MAX = 91;
+const TWO_AM = 840;
+const round = (n: number) => Math.round(n * 100) / 100;
+
+const times = thoughts.map((t) => t.date.valueOf());
+const first = Math.min(...times);
+const last = Math.max(...times);
+const xOf = (ms: number) =>
+  last === first ? 50 : round(X_MIN + ((ms - first) / (last - first)) * (X_MAX - X_MIN));
+
+// Always show 10 PM to 4 AM, widened in two-hour steps to fit every thought.
+const minutes = thoughts.map((t) => t.minuteOfNight);
+const lo = Math.floor(Math.min(600, ...minutes) / 120) * 120;
+const hi = Math.ceil(Math.max(960, ...minutes) / 120) * 120;
+const yOf = (m: number) => round(Y_MIN + ((m - lo) / (hi - lo)) * (Y_MAX - Y_MIN));
+
+const clock = (m: number) => {
+  const h = Math.floor(((m + 720) % 1440) / 60);
+  if (h === 0) return '12 AM';
+  if (h === 12) return '12 PM';
+  return h < 12 ? `${h} AM` : `${h - 12} PM`;
+};
+const hours = Array.from({ length: (hi - lo) / 120 + 1 }, (_, i) => lo + i * 120).map((m) => ({
+  y: yOf(m),
+  label: clock(m),
+  twoAm: m === TWO_AM,
+}));
+
+// A longer thought is a brighter, slightly larger star.
+const MAX_WORDS = 120;
+const stars = thoughts.map((t) => {
+  const weight = Math.min(1, Math.log2(1 + t.words) / Math.log2(1 + MAX_WORDS));
+  return {
+    id: t.id,
+    x: xOf(t.date.valueOf()),
+    y: yOf(t.minuteOfNight),
+    r: round(1.5 + 1.6 * weight),
+    opacity: round(0.42 + 0.58 * weight),
+    essay: Boolean(t.became),
+  };
+});
+const starById = new Map(stars.map((s) => [s.id, s]));
+const threads = thoughts.flatMap((t) => {
+  const from = t.continues && starById.get(t.continues.id);
+  const to = starById.get(t.id);
+  return from && to ? [{ from, to }] : [];
+});
+
+// Month labels at each month start in range; years only when the range is long.
+const monthName = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+const startOfMonth = (ms: number) => {
+  const d = new Date(ms);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+};
+const months: number[] = [];
+for (let m = startOfMonth(first); m <= last; ) {
+  if (m >= first) months.push(m);
+  const d = new Date(m);
+  m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+}
+const yearsOnly = months.length > 18;
+// Each tick names the month (or year) of `at` and sits at `at` on the axis.
+const ticks = (yearsOnly ? months.filter((m) => new Date(m).getUTCMonth() === 0) : months).map(
+  (m) => ({ at: m, x: xOf(m) }),
+);
+// The first night gets a label too, unless the next label sits too close to it.
+const startGap = ticks.length ? ticks[0].x - xOf(first) : Infinity;
+const labelsStart = startGap >= 12;
+if (labelsStart) ticks.unshift({ at: first, x: xOf(first) });
+const axisLabels = ticks.map(({ at, x }, i) => {
+  const d = new Date(at);
+  const label =
+    yearsOnly ? String(d.getUTCFullYear())
+    : i === 0 || d.getUTCMonth() === 0 ? `${monthName.format(d)} ${d.getUTCFullYear()}`
+    : monthName.format(d);
+  // On a phone, drop the label right after a close start label, and every other month.
+  const crowdsStart = labelsStart && i === 1 && startGap < 25;
+  return { x, label, minor: crowdsStart || (!yearsOnly && ticks.length > 6 && i % 2 === 1) };
+});
+
+const dateFmt = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const count = thoughts.length;
+const span =
+  last === first
+    ? dateFmt.format(new Date(first))
+    : `${dateFmt.format(new Date(first))} and ${dateFmt.format(new Date(last))}`;
+const label = `${count} ${count === 1 ? 'thought' : 'thoughts'} written ${last === first ? 'on' : 'between'} ${span}, placed by date and by the hour of the night.`;
+const hasEssays = stars.some((s) => s.essay);
+---
+
+<figure class="sky" data-sky>
+  <div class="sky-field">
+    <div class="sky-hours" aria-hidden="true">
+      {
+        hours.map((h) => (
+          <span class:list={['sky-hour', { 'is-two': h.twoAm }]} style={`top: ${h.y}%`}>
+            {h.label}
+          </span>
+        ))
+      }
+    </div>
+    <svg class="sky-plot" role="img" aria-label={label} data-sky-plot>
+      {
+        threads.map(({ from, to }) => (
+          <line class="sky-thread" x1={`${from.x}%`} y1={`${from.y}%`} x2={`${to.x}%`} y2={`${to.y}%`} />
+        ))
+      }
+      <circle class="sky-cursor" r="6" cx="-20" cy="-20" data-sky-cursor />
+      {
+        stars.map((s) =>
+          s.essay ? (
+            <circle class="sky-halo" cx={`${s.x}%`} cy={`${s.y}%`} r={s.r + 3.5} />
+          ) : null,
+        )
+      }
+      {
+        stars.map((s) => (
+          <circle
+            class:list={['sky-star', { 'is-essay': s.essay }]}
+            cx={`${s.x}%`}
+            cy={`${s.y}%`}
+            r={s.r}
+            style={`opacity: ${s.essay ? 1 : s.opacity}`}
+            data-star={s.id}
+          />
+        ))
+      }
+    </svg>
+    <div class="sky-tip" role="presentation" hidden data-sky-tip></div>
+  </div>
+  <div class="sky-months" aria-hidden="true">
+    {
+      axisLabels.map((m) => (
+        <span
+          class:list={['sky-month', { 'is-minor': m.minor, 'at-start': m.x < 8, 'at-end': m.x > 92 }]}
+          style={`left: ${m.x}%`}
+        >
+          {m.label}
+        </span>
+      ))
+    }
+  </div>
+  <figcaption class="sky-caption">
+    <span>
+      Each star is one thought, placed by date and by the hour it was written.
+      {threads.length > 0 && ' Lines join thoughts that continue one another.'}
+      {hasEssays && ' Ringed stars became essays.'}
+    </span>
+    <button type="button" class="sky-random" aria-keyshortcuts="R" title="Random thought (R)" data-random>
+      Random
+    </button>
+  </figcaption>
+</figure>
+
+<script>
+  const sky = document.querySelector<HTMLElement>('[data-sky]');
+  const plot = sky?.querySelector<SVGSVGElement>('[data-sky-plot]');
+  const tip = sky?.querySelector<HTMLElement>('[data-sky-tip]');
+  const cursor = sky?.querySelector<SVGCircleElement>('[data-sky-cursor]');
+
+  if (sky && plot && tip && cursor) {
+    const stars = [...plot.querySelectorAll<SVGCircleElement>('[data-star]')].map((el) => ({
+      el,
+      id: el.dataset.star!,
+      x: parseFloat(el.getAttribute('cx')!) / 100,
+      y: parseFloat(el.getAttribute('cy')!) / 100,
+    }));
+    const field = plot.parentElement!;
+    let lit: (typeof stars)[number] | null = null;
+
+    const nearest = (clientX: number, clientY: number, reach: number) => {
+      const box = plot.getBoundingClientRect();
+      let best: (typeof stars)[number] | null = null;
+      let bestDistance = reach * reach;
+      for (const star of stars) {
+        const dx = box.left + star.x * box.width - clientX;
+        const dy = box.top + star.y * box.height - clientY;
+        const distance = dx * dx + dy * dy;
+        if (distance <= bestDistance) {
+          best = star;
+          bestDistance = distance;
+        }
+      }
+      return best;
+    };
+
+    const describe = (id: string) => {
+      const row = document.getElementById(id);
+      if (!row) return null;
+      const stamp = row.querySelector('.stamp-time')?.textContent?.trim() ?? '';
+      const date = row.querySelector('.stamp-date')?.textContent?.trim() ?? '';
+      const text = (row.querySelector('[data-thought-text]')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const excerpt = text.length > 96 ? `${text.slice(0, 96).replace(/\s+\S*$/, '')}…` : text;
+      const became = row.querySelector<HTMLElement>('[data-became]')?.textContent?.trim();
+      return { when: `${date} · ${stamp}`, excerpt, became };
+    };
+
+    const light = (star: (typeof stars)[number] | null) => {
+      if (star === lit) return;
+      lit?.el.classList.remove('is-lit');
+      lit = star;
+      star?.el.classList.add('is-lit');
+    };
+
+    const showTip = (star: (typeof stars)[number]) => {
+      const info = describe(star.id);
+      if (!info) return;
+      tip.replaceChildren();
+      const when = document.createElement('span');
+      when.className = 'sky-tip-when';
+      when.textContent = info.when;
+      const body = document.createElement('span');
+      body.className = 'sky-tip-text';
+      body.textContent = info.excerpt;
+      tip.append(when, body);
+      if (info.became) {
+        const became = document.createElement('span');
+        became.className = 'sky-tip-became';
+        became.textContent = `became: ${info.became}`;
+        tip.append(became);
+      }
+      tip.hidden = false;
+      const fieldBox = field.getBoundingClientRect();
+      const plotBox = plot.getBoundingClientRect();
+      const x = plotBox.left - fieldBox.left + star.x * plotBox.width;
+      const y = plotBox.top - fieldBox.top + star.y * plotBox.height;
+      const width = tip.offsetWidth;
+      const left = Math.min(Math.max(x - width / 2, 0), fieldBox.width - width);
+      const above = y - tip.offsetHeight - 14;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${above >= 0 ? above : y + 14}px`;
+    };
+
+    const hideTip = () => {
+      tip.hidden = true;
+    };
+
+    const placeCursor = (id: string | null) => {
+      const star = id ? stars.find((s) => s.id === id) : undefined;
+      if (!star) {
+        cursor.classList.remove('is-on');
+        return;
+      }
+      cursor.setAttribute('cx', star.el.getAttribute('cx')!);
+      cursor.setAttribute('cy', star.el.getAttribute('cy')!);
+      cursor.classList.add('is-on');
+    };
+
+    let frame = 0;
+    plot.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const star = nearest(event.clientX, event.clientY, 16);
+        light(star);
+        plot.classList.toggle('is-pointing', Boolean(star));
+        if (star) showTip(star);
+        else hideTip();
+      });
+    });
+
+    plot.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(frame);
+      light(null);
+      plot.classList.remove('is-pointing');
+      hideTip();
+    });
+
+    plot.addEventListener('click', (event) => {
+      const star = nearest(event.clientX, event.clientY, event.pointerType === 'mouse' ? 16 : 26);
+      if (!star) return;
+      hideTip();
+      document.dispatchEvent(new CustomEvent('thought:select', { detail: star.id }));
+    });
+
+    document.addEventListener('thought:current', (event) => {
+      placeCursor((event as CustomEvent<string | null>).detail);
+    });
+
+    document.addEventListener('thought:hover', (event) => {
+      const id = (event as CustomEvent<string | null>).detail;
+      light(id ? (stars.find((s) => s.id === id) ?? null) : null);
+    });
+
+    sky.querySelector('[data-random]')?.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('thought:random'));
+    });
+  }
+</script>
+
+<style>
+  .sky {
+    margin-block: 0 var(--space-l);
+  }
+
+  .sky-field {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.9rem 1fr;
+    height: 13rem;
+    animation: sky-in 700ms var(--ease) both;
+  }
+
+  @keyframes sky-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .sky-hours {
+    position: relative;
+  }
+
+  .sky-hour {
+    position: absolute;
+    left: 0;
+    transform: translateY(-50%);
+    font-size: var(--step--2);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    color: color-mix(in oklab, var(--muted) 70%, transparent);
+  }
+
+  .sky-hour.is-two {
+    color: var(--ink);
+  }
+
+  .sky-plot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sky-plot.is-pointing {
+    cursor: pointer;
+  }
+
+  .sky-star {
+    fill: var(--ink);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 160ms var(--ease);
+  }
+
+  .sky-star.is-essay {
+    fill: var(--accent);
+  }
+
+  .sky-star.is-lit {
+    transform: scale(1.9);
+  }
+
+  .sky-halo {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+    opacity: 0.55;
+  }
+
+  .sky-thread {
+    stroke: var(--accent);
+    stroke-width: 1;
+    opacity: 0.5;
+  }
+
+  .sky-cursor {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1;
+    opacity: 0;
+    transition: opacity 200ms var(--ease);
+  }
+
+  .sky-cursor.is-on {
+    opacity: 0.7;
+  }
+
+  .sky-tip {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    gap: 0.2rem;
+    width: max-content;
+    max-width: min(19rem, 100%);
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--paper-2);
+    font-size: var(--step--1);
+    line-height: 1.4;
+    pointer-events: none;
+  }
+
+  .sky-tip[hidden] {
+    display: none;
+  }
+
+  .sky-tip-when {
+    font-size: var(--step--2);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .sky-tip-text {
+    color: var(--ink);
+  }
+
+  .sky-tip-became {
+    font-size: var(--step--2);
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .sky-months {
+    position: relative;
+    height: 1.6rem;
+    margin-inline-start: 2.9rem;
+  }
+
+  .sky-month {
+    position: absolute;
+    top: 0.45rem;
+    transform: translateX(-50%);
+    font-size: var(--step--2);
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+
+  .sky-month.at-start {
+    transform: none;
+  }
+
+  .sky-month.at-end {
+    transform: translateX(-100%);
+  }
+
+  .sky-caption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-s);
+    margin-block-start: 0.6rem;
+    font-size: var(--step--1);
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .sky-random {
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-style: normal;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 140ms ease;
+  }
+
+  .sky-random:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  @media (max-width: 36rem) {
+    .sky-field {
+      grid-template-columns: 2.5rem 1fr;
+      height: 10rem;
+    }
+
+    .sky-months {
+      margin-inline-start: 2.5rem;
+    }
+
+    .sky-month.is-minor {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sky-field {
+      animation: none;
+    }
+  }
+</style>
