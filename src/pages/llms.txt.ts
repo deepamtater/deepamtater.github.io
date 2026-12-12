@@ -50,6 +50,11 @@ export const GET: APIRoute = async (context) => {
         `- [${p.data.title}](${new URL(postUrl(p), siteOrigin).href}) (${formatDate(p.data.date)}): ${p.data.summary}`,
     ),
     '',
+    '## Essays as Markdown',
+    ...essays.map(
+      (p) => `- [${p.data.title}](${fullUrl(`/essays/${p.id}.md`)})`,
+    ),
+    '',
     '## Notes',
     ...notes.map(
       (p) =>

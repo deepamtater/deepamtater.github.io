@@ -24,8 +24,10 @@ Requires Node 22.23.4+ (Node 24 recommended; see `.nvmrc`).
 npm install
 npm run dev      # Start local dev server at http://localhost:4812
 npm run check    # Type-check Astro, TypeScript, and Markdown frontmatter
-npm run build    # Build production static files into dist/
+npm run build    # Check the writing rules, then build production static files into dist/
 ```
+
+`npm run build` runs `scripts/check-writing.mjs` first and stops with the file and line when published writing has an em or en dash outside double quotes and code, a Tier 1 phrase from the forbidden list, an image with no alt text, or an internal link or image that does not resolve. External links are not checked. Run it alone with `node scripts/check-writing.mjs`.
 
 ---
 
@@ -49,6 +51,14 @@ Write your essay in Markdown here.
 - **Allowed `tags`**: `startups`, `engineering`, `reading`, `life` (defined in `src/site.config.ts`).
 - **`summary`**: Displayed as the italic subtitle under the essay title on the essay page, on `/essays/`, in search, and in RSS/JSON-LD.
 - **`draft: true`**: Visible locally in `npm run dev`, hidden from production builds until set to `false`.
+- **`revisions`** (optional): One entry per change to what the essay says. Link and styling fixes are not revisions. The newest date shows as "Revised …" in the meta line, opens the list, and becomes `dateModified` in JSON-LD and `lastmod` in the sitemap.
+  ```yaml
+  revisions:
+    - date: 2026-12-03
+      note: 'Changed "0 out of 15 empty lists" to "0 to 1 out of 15 empty lists."'
+  ```
+- **Skim**: Every essay gets the "Skim" button (and the `S` key), which shows the headings and the first sentence of each paragraph. Sentences are split at build time; a paragraph whose first sentence ends ambiguously (a period inside quotes or parentheses) shows whole.
+- **Markdown copy**: Every essay is also published at `/essays/<slug>.md` (title, date, summary, then the body as written) and listed in `/llms.txt`.
 
 ---
 
@@ -90,6 +100,7 @@ Start directly with the observation, benchmark, or takeaway.
    </figure>
    ```
    Both plain Markdown images and `<figure>` blocks automatically get responsive sizing (`max-width: 100%`), a subtle `1px` border (`var(--rule)`), `2rem` vertical spacing, and muted italic caption typography in light and dark mode.
+4. **Charts as SVG**: In an essay, a Markdown image pointing at `/images/<name>.svg` is inlined into the page, so the chart's text is real page text and follows light and dark mode. Draw it with the `.ch-*` classes used in the existing `small-judges-*.svg` files: each sets its color from a palette token (`var(--ink)`, `var(--muted)`, `var(--rule)`, `var(--accent)`, `var(--accent-soft)`) with a hex fallback for when the file is opened on its own. The alt text becomes the chart's accessible label.
 
 ---
 

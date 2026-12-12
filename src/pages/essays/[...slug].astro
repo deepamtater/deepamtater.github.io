@@ -14,7 +14,9 @@ const { post } = Astro.props;
 <Post post={post} />
 
 <script>
-  const images = document.querySelectorAll('.prose--essay img');
+  const images = document.querySelectorAll<HTMLImageElement | SVGSVGElement>(
+    '.prose--essay img, .prose--essay svg.chart',
+  );
   if (images.length) {
     const view = document.createElement('div');
     view.className = 'essay-view';
@@ -27,6 +29,7 @@ const { post } = Astro.props;
     view.append(big);
     document.body.append(view);
 
+    let chart: SVGSVGElement | null = null;
     let scrollY = 0;
     let open = false;
     let locked = false;
@@ -56,6 +59,8 @@ const { post } = Astro.props;
       if (open || view.hidden) return;
       view.hidden = true;
       big.removeAttribute('src');
+      chart?.remove();
+      chart = null;
       unlockScroll();
     };
 
@@ -73,10 +78,20 @@ const { post } = Astro.props;
       window.setTimeout(finishClose, 200);
     };
 
-    const openImage = (img: HTMLImageElement) => {
-      big.src = img.currentSrc || img.src;
-      big.alt = img.alt;
-      view.setAttribute('aria-label', img.alt || 'Chart');
+    const openImage = (img: HTMLImageElement | SVGSVGElement) => {
+      chart?.remove();
+      chart = null;
+      if (img instanceof HTMLImageElement) {
+        big.hidden = false;
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt;
+        view.setAttribute('aria-label', img.alt || 'Chart');
+      } else {
+        big.hidden = true;
+        chart = img.cloneNode(true) as SVGSVGElement;
+        view.append(chart);
+        view.setAttribute('aria-label', img.getAttribute('aria-label') || 'Chart');
+      }
       view.hidden = false;
       lockScroll();
       open = true;
@@ -84,7 +99,7 @@ const { post } = Astro.props;
     };
 
     for (const img of images) {
-      img.addEventListener('click', () => openImage(img as HTMLImageElement));
+      img.addEventListener('click', () => openImage(img));
     }
 
     view.addEventListener('click', close);
@@ -123,7 +138,7 @@ const { post } = Astro.props;
       const line = innerHeight / 3;
       let next: Element | null = null;
       for (const p of paras) {
-        if (p.getBoundingClientRect().top <= line) next = p;
+        if (p.getClientRects().length && p.getBoundingClientRect().top <= line) next = p;
       }
       if (!next) {
         dot.hidden = true;
@@ -275,7 +290,94 @@ const { post } = Astro.props;
   }
 </script>
 
+<script>
+  const prose = document.querySelector<HTMLElement>('.prose--essay');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-skim-toggle]');
+  if (prose && toggle) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const FADE_MS = 240;
+    let skimming = false;
+    let timer = 0;
+
+    const stays = (el: Element) =>
+      /^H[1-6]$/.test(el.tagName) || (el.tagName === 'P' && !el.classList.contains('skim-hide'));
+
+    // The first block reaching into the viewport, or the nearest block that
+    // shows in both views, so the reader's place survives the toggle.
+    const anchor = () => {
+      const blocks = [...prose.children];
+      const first = blocks.findIndex((el) => el.getBoundingClientRect().bottom > 0);
+      if (first < 0) return null;
+      return (
+        blocks.slice(first).find(stays) ?? blocks.slice(0, first).reverse().find(stays) ?? null
+      );
+    };
+
+    const layout = (skim: boolean) => {
+      const block = anchor();
+      const before = block?.getBoundingClientRect().top ?? 0;
+      prose.classList.toggle('is-skim', skim);
+      if (block) {
+        const shift = block.getBoundingClientRect().top - Math.max(before, 0);
+        window.scrollTo({ top: window.scrollY + shift, behavior: 'instant' });
+      }
+      window.dispatchEvent(new Event('scroll'));
+    };
+
+    const set = (skim: boolean) => {
+      skimming = skim;
+      toggle.textContent = skim ? 'Read all' : 'Skim';
+      toggle.title = skim ? 'Read all (S)' : 'Skim (S)';
+      window.clearTimeout(timer);
+      if (reduce.matches) {
+        prose.classList.toggle('is-skim-fade', skim);
+        layout(skim);
+      } else if (skim) {
+        prose.classList.add('is-skim-fade');
+        timer = window.setTimeout(() => layout(true), FADE_MS);
+      } else {
+        layout(false);
+        requestAnimationFrame(() => prose.classList.remove('is-skim-fade'));
+      }
+    };
+
+    toggle.addEventListener('click', () => set(!skimming));
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.repeat || event.isComposing) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== 's') return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      set(!skimming);
+    });
+  }
+</script>
+
 <style is:global>
+  .prose--essay .skim-rest,
+  .prose--essay > .skim-hide,
+  .prose--essay > :not(p, h2, h3, h4, h5, h6) {
+    transition: opacity 240ms var(--ease);
+  }
+
+  .prose--essay.is-skim-fade .skim-rest,
+  .prose--essay.is-skim-fade > .skim-hide,
+  .prose--essay.is-skim-fade > :not(p, h2, h3, h4, h5, h6) {
+    opacity: 0;
+  }
+
+  .prose--essay.is-skim .skim-rest,
+  .prose--essay.is-skim > .skim-hide,
+  .prose--essay.is-skim > :not(p, h2, h3, h4, h5, h6) {
+    display: none;
+  }
+
   .margin-dot {
     position: fixed;
     z-index: 3;

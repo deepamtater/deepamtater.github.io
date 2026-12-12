@@ -37,8 +37,15 @@ const related = relatedPosts(
 
 const siteOrigin = (Astro.site ?? new URL('https://deepamtater.github.io')).origin;
 const canonicalUrl = new URL(postUrl(post), siteOrigin).href;
+const markdownUrl = isEssay ? new URL(url(`/essays/${post.id}.md`), siteOrigin).href : undefined;
 const words = countWords(post.body);
 const minutes = readingMinutes(post.body);
+
+const revisions =
+  post.collection === 'essays'
+    ? [...post.data.revisions].sort((a, b) => b.date.valueOf() - a.date.valueOf())
+    : [];
+const modified = revisions[0]?.date;
 
 const blogPostingNode = {
   '@type': 'BlogPosting',
@@ -46,6 +53,7 @@ const blogPostingNode = {
   headline: post.data.title,
   description: post.data.summary,
   datePublished: post.data.date.toISOString(),
+  ...(modified ? { dateModified: modified.toISOString() } : {}),
   wordCount: words,
   timeRequired: `PT${minutes}M`,
   keywords: post.data.tags,
@@ -75,6 +83,8 @@ const blogPostingNode = {
   description={post.data.summary}
   type="article"
   publishedTime={post.data.date}
+  modifiedTime={modified}
+  markdownUrl={markdownUrl}
   tags={post.data.tags}
   progress
   extraSchemaNodes={[blogPostingNode]}
@@ -88,14 +98,52 @@ const blogPostingNode = {
         <span aria-hidden="true">·</span>
         <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
         {
+          modified && (
+            <>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                class="meta-button"
+                aria-expanded="false"
+                aria-controls="revisions"
+                data-revisions-toggle
+              >
+                Revised <time datetime={modified.toISOString()}>{formatDate(modified)}</time>
+              </button>
+            </>
+          )
+        }
+        {
           isEssay && (
             <>
               <span aria-hidden="true">·</span>
               <span>{readingTime(post.body)}</span>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                class="meta-button"
+                aria-keyshortcuts="S"
+                title="Skim (S)"
+                data-skim-toggle
+              >
+                Skim
+              </button>
             </>
           )
         }
       </p>
+      {
+        revisions.length > 0 && (
+          <ol id="revisions" class="revisions" aria-label="Revisions" hidden>
+            {revisions.map((revision) => (
+              <li>
+                <time datetime={revision.date.toISOString()}>{formatDate(revision.date)}</time>
+                <span>{revision.note}</span>
+              </li>
+            ))}
+          </ol>
+        )
+      }
     </header>
 
     <div class:list={['prose', { 'prose--essay': isEssay }]} data-article>
@@ -139,6 +187,18 @@ const blogPostingNode = {
     </footer>
   </article>
 </Base>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-revisions-toggle]');
+  const list = document.getElementById(button?.getAttribute('aria-controls') ?? '');
+  if (button && list) {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      list.hidden = !open;
+    });
+  }
+</script>
 
 <style>
   .post-head {
@@ -194,6 +254,51 @@ const blogPostingNode = {
 
   .post-meta a:hover {
     text-decoration: underline;
+  }
+
+  .meta-button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: color 140ms ease;
+  }
+
+  .meta-button:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .meta-button[aria-expanded='true'] {
+    color: var(--ink);
+  }
+
+  .revisions {
+    margin-block-start: 0.6rem;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.3rem;
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .revisions[hidden] {
+    display: none;
+  }
+
+  .revisions li {
+    display: flex;
+    gap: 0.55em;
+  }
+
+  .revisions time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
   }
 
   .post-foot {

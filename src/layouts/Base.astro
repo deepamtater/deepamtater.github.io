@@ -23,6 +23,8 @@ interface Props {
   type?: 'website' | 'article';
   pageType?: 'WebPage' | 'ProfilePage' | 'CollectionPage';
   publishedTime?: Date;
+  modifiedTime?: Date;
+  markdownUrl?: string;
   tags?: readonly string[];
   progress?: boolean;
   collectionItems?: CollectionListItem[];
@@ -36,6 +38,8 @@ const {
   type = 'website',
   pageType = 'WebPage',
   publishedTime,
+  modifiedTime,
+  markdownUrl,
   tags = [],
   collectionItems,
   extraSchemaNodes = [],
@@ -191,6 +195,7 @@ const jsonLdGraph = {
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={url("/favicon.svg")} type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href={rss} />
+    {markdownUrl && <link rel="alternate" type="text/markdown" href={markdownUrl} />}
     <link rel="sitemap" href={url("/sitemap-index.xml")} />
     {SITE.socials.map(({ href }) => <link rel="me" href={href} />)}
     <meta name="theme-color" content="#F8F7F4" media="(prefers-color-scheme: light)" />
@@ -208,6 +213,11 @@ const jsonLdGraph = {
     {
       publishedTime && (
         <meta property="article:published_time" content={publishedTime.toISOString()} />
+      )
+    }
+    {
+      modifiedTime && (
+        <meta property="article:modified_time" content={modifiedTime.toISOString()} />
       )
     }
     {type === 'article' && <meta property="article:author" content="Deepam Tater" />}

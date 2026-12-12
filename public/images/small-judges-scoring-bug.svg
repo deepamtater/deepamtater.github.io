@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 438" width="600" height="438">
+  <style>
+    .ch-text { font-family: var(--font-serif, Newsreader, Georgia, serif); font-size: 14px; }
+    .ch-ink { fill: var(--ink, #252722); }
+    .ch-muted { fill: var(--muted, #6F7069); }
+    .ch-accent { fill: var(--accent, #496786); }
+    .ch-grid { fill: none; stroke: var(--rule, #E6E3DC); stroke-width: 1px; }
+    .ch-track { fill: none; stroke: var(--rule, #E6E3DC); stroke-width: 2px; stroke-linecap: round; }
+    .ch-shift { fill: none; stroke: var(--accent, #496786); stroke-width: 2px; }
+    .ch-ring { fill: var(--paper, #F8F7F4); stroke: var(--ink, #252722); stroke-width: 1.8px; }
+    .ch-eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; }
+    .ch-title { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+    .ch-legend { font-size: 13px; }
+    .ch-small { font-size: 11.5px; }
+    .ch-value { font-size: 13px; font-weight: 600; }
+    .ch-model { font-size: 13.5px; font-weight: 500; }
+    .ch-delta { font-size: 12.5px; font-weight: 500; }
+    .ch-num { font-variant-numeric: tabular-nums; }
+    @media (prefers-color-scheme: dark) {
+      .ch-ink { fill: var(--ink, #F0EFE9); }
+      .ch-muted { fill: var(--muted, #A3A49C); }
+      .ch-accent { fill: var(--accent, #91ABC7); }
+      .ch-grid, .ch-track { stroke: var(--rule, #3A3C37); }
+      .ch-shift { stroke: var(--accent, #91ABC7); }
+      .ch-ring { fill: var(--paper, #20221F); stroke: var(--ink, #F0EFE9); }
+    }
+  </style>
+  <g class="ch-text">
+    <text class="ch-eyebrow ch-muted" x="0" y="12">POST-HOC ADDENDUM · METRIC BUG</text>
+    <text class="ch-title ch-ink" x="0" y="40">The scoring bug: short quotes looked like misses</text>
+    <text class="ch-muted" x="0" y="62">The prompt asked for the shortest quote, then the 30% overlap rule punished short quotes</text>
+
+    <circle class="ch-ring" cx="5" cy="86" r="4.5"/>
+    <text class="ch-legend ch-ink" x="16" y="90">30% word-overlap rule</text>
+    <circle class="ch-accent" cx="167" cy="86" r="4.5"/>
+    <text class="ch-legend ch-ink" x="178" y="90">Fixed phrase-match rule</text>
+
+    <g class="ch-model ch-ink">
+      <text x="0" y="126">gpt-oss-20b</text>
+      <text x="0" y="172">gpt-oss-120b</text>
+      <text x="0" y="218">gemini-3.5-flash-lite</text>
+      <text x="0" y="300">Gemini on fake numbers</text>
+      <text x="0" y="346">Gemini on its own numbers</text>
+    </g>
+    <g class="ch-small ch-muted">
+      <text x="0" y="142">All 341 instructed notes</text>
+      <text x="0" y="188">All 341 instructed notes</text>
+      <text x="0" y="234">All 341 instructed notes</text>
+      <text x="0" y="316">Across all 3 writers (81 notes)</text>
+      <text x="0" y="362">Self-judged number notes (30 notes)</text>
+    </g>
+
+    <text class="ch-eyebrow ch-muted" x="0" y="266">FAKE NUMBERS SUBSET (WORST AFFECTED BY SHORT QUOTES)</text>
+    <path class="ch-grid" d="M430 262.5H600"/>
+
+    <path class="ch-track" d="M200 130.5H480M200 176.5H480M200 222.5H480M200 304.5H480M200 350.5H480"/>
+    <path class="ch-shift" d="M390.4 130.5H477.2M401.6 176.5H480M396 222.5H477.2M286.8 304.5H480M275.6 350.5H480"/>
+    <g class="ch-accent">
+      <circle cx="477.2" cy="130.5" r="4.5"/>
+      <circle cx="480" cy="176.5" r="4.5"/>
+      <circle cx="477.2" cy="222.5" r="4.5"/>
+      <circle cx="480" cy="304.5" r="4.5"/>
+      <circle cx="480" cy="350.5" r="4.5"/>
+    </g>
+    <g class="ch-ring">
+      <circle cx="390.4" cy="130.5" r="4.5"/>
+      <circle cx="401.6" cy="176.5" r="4.5"/>
+      <circle cx="396" cy="222.5" r="4.5"/>
+      <circle cx="286.8" cy="304.5" r="4.5"/>
+      <circle cx="275.6" cy="350.5" r="4.5"/>
+    </g>
+
+    <g class="ch-value ch-ink ch-num" text-anchor="end">
+      <text x="380.4" y="135">68%</text>
+      <text x="391.6" y="181">72%</text>
+      <text x="386" y="227">70%</text>
+      <text x="276.8" y="309">31%</text>
+      <text x="265.6" y="355">27%</text>
+    </g>
+    <g class="ch-value ch-accent ch-num">
+      <text x="487.2" y="135">99%</text>
+      <text x="490" y="181">100%</text>
+      <text x="487.2" y="227">99%</text>
+      <text x="490" y="309">100%</text>
+      <text x="490" y="355">100%</text>
+    </g>
+    <g class="ch-delta ch-accent ch-num" text-anchor="end">
+      <text x="600" y="135">+31 pts</text>
+      <text x="600" y="181">+28 pts</text>
+      <text x="600" y="227">+29 pts</text>
+      <text x="600" y="309">+69 pts</text>
+      <text x="600" y="355">+73 pts</text>
+    </g>
+
+    <g class="ch-small ch-muted ch-num" text-anchor="middle">
+      <text x="200" y="384">0%</text>
+      <text x="270" y="384">25%</text>
+      <text x="340" y="384">50%</text>
+      <text x="410" y="384">75%</text>
+      <text x="480" y="384">100%</text>
+    </g>
+
+    <g class="ch-small ch-muted">
+      <text x="0" y="414">Quoting "Savanna Pay" (2 tokens) inside the 8-token sentence (7 words + period) scored 25% overlap (below 30%).</text>
+      <text x="0" y="430">Old rule excludes 2–3 unscorable verdicts (n = 338–339); rescore covers all 341.</text>
+    </g>
+  </g>
+</svg>

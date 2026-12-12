@@ -11,6 +11,17 @@ const postSchema = z.object({
   draft: z.boolean().default(false),
 });
 
+const essaySchema = postSchema.extend({
+  revisions: z
+    .array(
+      z.object({
+        date: z.coerce.date(),
+        note: z.string(),
+      }),
+    )
+    .default([]),
+});
+
 const thoughtSchema = z.object({
   date: z.coerce.date(),
   time: z.string().default('02:00 AM'),
@@ -19,7 +30,7 @@ const thoughtSchema = z.object({
 
 const essays = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/essays' }),
-  schema: postSchema,
+  schema: essaySchema,
 });
 
 const notes = defineCollection({
