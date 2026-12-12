@@ -14,9 +14,7 @@ const { post } = Astro.props;
 <Post post={post} />
 
 <script>
-  const images = document.querySelectorAll<HTMLImageElement | SVGSVGElement>(
-    '.prose--essay img, .prose--essay svg.chart',
-  );
+  const images = document.querySelectorAll('.prose--essay img');
   if (images.length) {
     const view = document.createElement('div');
     view.className = 'essay-view';
@@ -29,7 +27,6 @@ const { post } = Astro.props;
     view.append(big);
     document.body.append(view);
 
-    let chart: SVGSVGElement | null = null;
     let scrollY = 0;
     let open = false;
     let locked = false;
@@ -59,8 +56,6 @@ const { post } = Astro.props;
       if (open || view.hidden) return;
       view.hidden = true;
       big.removeAttribute('src');
-      chart?.remove();
-      chart = null;
       unlockScroll();
     };
 
@@ -78,20 +73,10 @@ const { post } = Astro.props;
       window.setTimeout(finishClose, 200);
     };
 
-    const openImage = (img: HTMLImageElement | SVGSVGElement) => {
-      chart?.remove();
-      chart = null;
-      if (img instanceof HTMLImageElement) {
-        big.hidden = false;
-        big.src = img.currentSrc || img.src;
-        big.alt = img.alt;
-        view.setAttribute('aria-label', img.alt || 'Chart');
-      } else {
-        big.hidden = true;
-        chart = img.cloneNode(true) as SVGSVGElement;
-        view.append(chart);
-        view.setAttribute('aria-label', img.getAttribute('aria-label') || 'Chart');
-      }
+    const openImage = (img: HTMLImageElement) => {
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt;
+      view.setAttribute('aria-label', img.alt || 'Chart');
       view.hidden = false;
       lockScroll();
       open = true;
@@ -99,7 +84,7 @@ const { post } = Astro.props;
     };
 
     for (const img of images) {
-      img.addEventListener('click', () => openImage(img));
+      img.addEventListener('click', () => openImage(img as HTMLImageElement));
     }
 
     view.addEventListener('click', close);
@@ -318,7 +303,7 @@ const { post } = Astro.props;
       const before = block?.getBoundingClientRect().top ?? 0;
       prose.classList.toggle('is-skim', skim);
       if (block) {
-        const shift = block.getBoundingClientRect().top - Math.max(before, 0);
+        const shift = block.getBoundingClientRect().top - before;
         window.scrollTo({ top: window.scrollY + shift, behavior: 'instant' });
       }
       window.dispatchEvent(new Event('scroll'));
@@ -341,6 +326,9 @@ const { post } = Astro.props;
       }
     };
 
+    // A mouse click focuses the button and the browser scrolls it into view,
+    // which yanks the reader to the top before the toggle can hold their place.
+    toggle.addEventListener('mousedown', (event) => event.preventDefault());
     toggle.addEventListener('click', () => set(!skimming));
     document.addEventListener('keydown', (event) => {
       if (event.defaultPrevented || event.repeat || event.isComposing) return;

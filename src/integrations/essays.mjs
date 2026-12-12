@@ -1,7 +1,6 @@
 // @ts-check
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
 
 /** @typedef {{ type: string, tagName?: string, value?: string, properties?: Record<string, unknown>, children?: HastNode[] }} HastNode */
 
@@ -9,8 +8,8 @@ let outDir = /** @type {URL | undefined} */ (undefined);
 let basePath = '/';
 
 /**
- * Build-time markup for essays: inline SVG charts, and split each body
- * paragraph into its first sentence and the rest for the Skim view.
+ * Build-time markup for essays: split each body paragraph into its first
+ * sentence and the rest for the Skim view.
  * @returns {import('astro').AstroIntegration}
  */
 export function essays() {
@@ -23,7 +22,7 @@ export function essays() {
           throw new Error('essays: the markdown processor does not accept hast plugins.');
         }
         const essaysDir = new URL('./src/content/essays/', config.root).href.toLowerCase();
-        options.hastPlugins.push(essayPlugin(config.publicDir, essaysDir));
+        options.hastPlugins.push(essayPlugin(essaysDir));
       },
       'astro:config:done': ({ config }) => {
         outDir = config.outDir;
@@ -55,29 +54,20 @@ export function withEssayLastmod(item) {
 
 /**
  * Astro reuses an essay's rendered HTML until the markdown file or the
- * serializable config changes. Charts and this file are inputs to that HTML,
- * so their hash rides along in the config as `cacheKey`.
- * @param {URL} publicDir
+ * serializable config changes. This file is an input to that HTML, so its
+ * hash rides along in the config as `cacheKey`.
  */
-function cacheKey(publicDir) {
-  const hash = createHash('sha256').update(readFileSync(new URL(import.meta.url)));
-  const images = new URL('./images/', publicDir);
-  if (existsSync(images)) {
-    for (const name of readdirSync(images).filter((n) => n.endsWith('.svg')).sort()) {
-      hash.update(name).update(readFileSync(new URL(name, images)));
-    }
-  }
-  return hash.digest('hex');
+function cacheKey() {
+  return createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex');
 }
 
 /**
- * @param {URL} publicDir
  * @param {string} essaysDir lowercased file URL of src/content/essays/
  */
-function essayPlugin(publicDir, essaysDir) {
+function essayPlugin(essaysDir) {
   return {
     name: 'essay-markup',
-    cacheKey: cacheKey(publicDir),
+    cacheKey: cacheKey(),
     element: {
       filter: ['p'],
       /**
@@ -91,12 +81,11 @@ function essayPlugin(publicDir, essaysDir) {
         const kids = meaningful(node.children ?? []);
 
         if (isImage(kids)) {
-          const chart = inlineChart(kids[0], publicDir);
           ctx.replaceNode(node, {
             type: 'element',
             tagName: 'p',
             properties: { ...node.properties, className: ['skim-hide'] },
-            children: chart ? [chart] : node.children ?? [],
+            children: node.children ?? [],
           });
           return;
         }
@@ -145,39 +134,6 @@ function isCaption(kids, node, parent, ctx) {
   }
   return false;
 }
-
-/**
- * Replace a local `/images/*.svg` image with the SVG itself, so the chart
- * takes the page's fonts and theme colors. The alt text becomes its label.
- * @param {HastNode} img
- * @param {URL} publicDir
- * @returns {HastNode | null}
- */
-function inlineChart(img, publicDir) {
-  const src = String(img.properties?.src ?? '');
-  if (!/^\/images\/[^?#]+\.svg$/.test(src)) return null;
-  const file = new URL(`.${decodeURI(src)}`, publicDir);
-  if (!existsSync(file)) return null;
-  const svg = readFileSync(file, 'utf8')
-    .replace(/^\uFEFF/, '')
-    .replace(/<\?xml[^>]*>\s*/, '')
-    .trim();
-  if (!svg.startsWith('<svg')) {
-    throw new Error(`essays: ${fileURLToPath(file)} does not start with <svg>.`);
-  }
-  const alt = String(img.properties?.alt ?? '');
-  return {
-    type: 'raw',
-    value: svg.replace(
-      /^<svg\b/,
-      `<svg class="chart" role="img" aria-label="${escapeAttribute(alt)}"`,
-    ),
-  };
-}
-
-/** @param {string} value */
-const escapeAttribute = (value) =>
-  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /**
  * Wrap everything after the first sentence in `<span class="skim-rest">`.

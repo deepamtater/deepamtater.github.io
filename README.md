@@ -100,7 +100,6 @@ Start directly with the observation, benchmark, or takeaway.
    </figure>
    ```
    Both plain Markdown images and `<figure>` blocks automatically get responsive sizing (`max-width: 100%`), a subtle `1px` border (`var(--rule)`), `2rem` vertical spacing, and muted italic caption typography in light and dark mode.
-4. **Charts as SVG**: In an essay, a Markdown image pointing at `/images/<name>.svg` is inlined into the page, so the chart's text is real page text and follows light and dark mode. Draw it with the `.ch-*` classes used in the existing `small-judges-*.svg` files: each sets its color from a palette token (`var(--ink)`, `var(--muted)`, `var(--rule)`, `var(--accent)`, `var(--accent-soft)`) with a hex fallback for when the file is opened on its own. The alt text becomes the chart's accessible label.
 
 ---
 

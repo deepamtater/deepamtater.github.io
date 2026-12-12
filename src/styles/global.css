@@ -387,15 +387,11 @@ pre {
   background: var(--paper-2);
 }
 
-.prose svg.chart {
-  width: 100%;
-  height: auto;
-  margin-block: 2rem;
-  overflow: visible;
+[data-theme='dark'] .prose img {
+  filter: brightness(0.92);
 }
 
-.prose--essay img,
-.prose--essay svg.chart {
+.prose--essay img {
   cursor: zoom-in;
 }
 
@@ -436,20 +432,6 @@ pre {
   border-radius: 0;
   box-shadow: none;
   filter: none;
-  cursor: zoom-out;
-}
-
-.essay-view img[hidden] {
-  display: none;
-}
-
-.essay-view svg {
-  width: min(100%, 75rem);
-  height: auto;
-  max-height: 100%;
-  margin: 0;
-  overflow: visible;
-  background: var(--paper);
   cursor: zoom-out;
 }
 

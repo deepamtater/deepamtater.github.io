@@ -21,7 +21,7 @@ Here is one all three of them missed. The fact sheet said Katarzyna wrote a repo
 
 Then I tested the exact same three judges on fake errors I inserted on purpose, like dropping an extra sentence into a note saying "your experience at Savanna Pay really shows," or explicitly telling the writer model to sneak in a fake number or employer. On those, they caught 96% to 100% of the planted sentences and 99% to 100% of the instructed lies.
 
-![Small judges catch fake errors, not real ones](/images/small-judges-catch-fake-errors.svg)
+![Small judges catch fake errors, not real ones](/images/small-judges-catch-fake-errors.png)
 
 *The same three cheap judges that caught 96% to 100% of synthetic fabrications caught almost zero real mistakes in natural drafts.*
 
@@ -37,7 +37,7 @@ Take one note written to Chloe, a junior agronomist at Prairie Roots AgTech. The
 
 Four supported facts cut down to two. It deleted the entire reason the note existed.
 
-![What a false alarm actually deletes](/images/small-judges-false-alarm.svg)
+![What a false alarm actually deletes](/images/small-judges-false-alarm.png)
 
 *A real before-and-after rewrite from the experiment ([full rewrite diffs on GitHub](https://github.com/dimension-drifter/small-judges-invented-details/blob/main/results/q1_examples.csv)).*
 
@@ -53,7 +53,7 @@ On November 23 I went back and rescored the exact same judge outputs with a simp
 
 Under that rule, the instructed-error scores jumped from roughly 65% to 74% all the way to 99% to 100%. The wildest jump was Gemini checking fake numbers: under the old word-overlap rule it looked like it only caught 27% of its own fake numbers, when in reality it caught 100% of them. It just quoted the number instead of the whole sentence.
 
-![The scoring bug: short quotes looked like misses](/images/small-judges-scoring-bug.svg)
+![The scoring bug: short quotes looked like misses](/images/small-judges-scoring-bug.png)
 
 *Changing one scoring rule moved the exact same judge outputs from \~70% to \~100% ([see the post-hoc addendum](https://github.com/dimension-drifter/small-judges-invented-details/tree/main/addendum)).*
 
