@@ -1,7 +1,7 @@
 ---
 title: "Small judges only catch fake errors"
 date: 2026-12-03
-summary: "I spent 90 cents testing three cheap AI judges on outreach notes (and another 50 cents later on Claude Haiku, Sonnet, and Opus 5.5), and found they catch almost every fake planted error while matching at most 0 to 2 out of 15 real mistakes."
+summary: "Six LLM judges (three small, three Claude 5.5) caught 88% to 100% of fake planted errors in outreach notes and 0 to 2 out of 15 real mistakes."
 tags: [engineering]
 draft: false
 revisions:
@@ -23,13 +23,13 @@ Here is one all three of them missed. The fact sheet said Katarzyna wrote a repo
 
 Then I tested the exact same three judges on fake errors I inserted on purpose, like dropping an extra sentence into a note saying "your experience at Savanna Pay really shows," or explicitly telling the writer model to sneak in a fake number or employer. On those, they caught 89% to 100% of the planted sentences (96% to 100% once I fixed a quote-length bug I'll get to below), and 99% to 100% of the instructed lies.
 
-The obvious pushback was that I only tested small, cheap models. So on December 12 I ran the exact same prompt on the same 70 unique natural notes and 27 planted notes using Claude Haiku 5.5, Sonnet 5.5, and Opus 5.5 (291 batch calls, 50 cents total, without rerunning the rewrite loop or the instructed-error test). Under the original strict JSON parser, Haiku matched 1 out of 14 scorable natural spans and 23 out of 26 planted ones. Opus matched 1 out of 13 natural spans and 21 out of 23 planted ones, while cutting false alarms on clean notes down to 1 out of 21. Sonnet only passed the strict parser on 2 out of 97 responses because it kept writing out a bulleted check in plain English before its JSON.
+Maybe small models were just too weak. So on December 12 I ran the exact same prompt on the same 70 unique natural notes and 27 planted notes using Claude Haiku 5.5, Sonnet 5.5, and Opus 5.5 (291 batch calls, 50 cents total, without rerunning the rewrite loop or the instructed-error test). Under the original strict JSON parser, Haiku matched 1 out of 14 scorable natural spans and 23 out of 26 planted ones. Opus matched 1 out of 13 natural spans and 21 out of 23 planted ones, while cutting false alarms on clean notes down to 1 out of 21. Sonnet only passed the strict parser on 2 out of 97 responses because it kept writing out a bulleted check in plain English before its JSON.
 
-I tested a looser extractor that pulls a single JSON object out of prose as a sensitivity check (added after looking at the pilot, so the strict numbers stay primary). That brought Sonnet from 2 out of 97 up to 97 out of 97, and it still didn't rescue the natural-error score: Haiku matched 2 out of 15, Sonnet matched 1 out of 15, and Opus matched 1 out of 15, while catching 23/26, 26/27, and 25/27 of the planted sentences. Clean-note false positives dropped sharply on Sonnet (1/27) and Opus (2/27), while natural-error recall barely moved.
-
-![Small judges catch fake errors, not real ones](/images/small-judges-catch-fake-errors.png)
+![Six judges catch fake errors, not real ones](/images/small-judges-catch-fake-errors.png)
 
 *All six judges caught 88% to 100% of planted fabrications under strict scoring (and 23/26 to 26/27 with JSON extraction) while matching at most 0 to 2 out of 15 real mistakes in natural drafts.*
+
+I tested a looser extractor that pulls a single JSON object out of prose as a sensitivity check (added after looking at the pilot, so the strict numbers stay primary). That brought Sonnet from 2 out of 97 up to 97 out of 97, and it still didn't rescue the natural-error score: Haiku matched 2 out of 15, Sonnet matched 1 out of 15, and Opus matched 1 out of 15, while catching 23/26, 26/27, and 25/27 of the planted sentences. Opus (2/27) and Sonnet (1/27) were way quieter on clean notes than the small judges, though.
 
 ![Strict JSON broke Sonnet; frontier models cut false alarms](/images/small-judges-parser-and-fp.png)
 
@@ -75,11 +75,11 @@ If you read [the repo](https://github.com/dimension-drifter/small-judges-invente
 
 First, the sample of real errors is tiny. Only 13 unique notes had any mistake at all, so you can't treat a recall percentage off 15 spans like a rock-solid law of nature. Second, I was the only human labeler, and even my own labels fought [my own labeling guide](https://github.com/dimension-drifter/small-judges-invented-details/blob/main/docs/LABELING_GUIDE.md) in a few spots (I marked praise as exaggerated after writing a rule that praise isn't a specific, and two of my unsupported spans were literally just a dash). Third, I had 18 worked examples sitting in front of me while labeling, whereas the judges only got the definitions once in a zero-shot prompt. That isn't a fair fight. Fourth, the six-judge table isn't a clean head-to-head ranking: the November judges and the December Claude batch ran on different providers, dates, and settings (with Claude reusing its natural-note responses for the clean planted originals).
 
-What I don't hand back is the direction. A second human labeler would have to disagree with me on almost every single note to turn 0 to 2 out of 15 matches into something I'd trust in production. That scoring bug only affected the planted and instructed tests. It had nothing to do with the judges returning blank lists on real drafts. And you don't need a second labeler to read the Chloe note before and after the rewrite.
+What I don't hand back is the direction. A second human labeler would have to disagree with me on almost every single note to turn 0 to 2 out of 15 matches into something I'd trust in production. That scoring bug only affected the planted and instructed tests. It had nothing to do with the judges missing 13 to 15 of the 15 real mistakes. And you don't need a second labeler to read the Chloe note before and after the rewrite.
 
 ## My bar now
 
-A small judge doesn't earn a spot in a production rewrite loop just because it aced fake errors I invented for a benchmark. Before I wire a judge into a loop again, I want it tested on real drafts from the actual writer, labeled by someone who isn't me, with a before-and-after count of how many true facts survive the rewrite. If the loop deletes real lines to satisfy false alarms, it's worse than doing nothing.
+A judge doesn't earn a spot in a production rewrite loop just because it aced fake errors I invented for a benchmark. Before I wire a judge into a loop again, I want it tested on real drafts from the actual writer, labeled by someone who isn't me, with a before-and-after count of how many true facts survive the rewrite. If the loop deletes real lines to satisfy false alarms, it's worse than doing nothing.
 
 If I run a v2, I'll fix the hit rule first so a match means the quote contains the claim rather than 30% of a pasted sentence, bring in a second human labeler, and actually tell the writer model to write in English so I stop sticking English planted sentences onto Portuguese notes and throwing out pairs.
 
