@@ -57,7 +57,6 @@ Write your essay in Markdown here.
     - date: 2026-12-03
       note: 'Changed "0 out of 15 empty lists" to "0 to 1 out of 15 empty lists."'
   ```
-- **Skim**: Every essay gets the "Skim" button (and the `S` key), which shows the headings and the first sentence of each paragraph. Sentences are split at build time; a paragraph whose first sentence ends ambiguously (a period inside quotes or parentheses) shows whole.
 - **Markdown copy**: Every essay is also published at `/essays/<slug>.md` (title, date, summary, then the body as written) and listed in `/llms.txt`.
 - **Preview image**: Every essay gets its own 1200×630 link preview at `/og/<slug>-<hash>.png`, drawn at build time from the title, summary, and date (`src/lib/og.ts`). The hash changes when any of those change, so X and LinkedIn fetch the new image instead of a cached one.
 - **Empty pages**: A listing page with nothing on it (an empty topic, `/notes/`, `/2am/`) is marked `noindex` and left out of the sitemap until it has entries.
